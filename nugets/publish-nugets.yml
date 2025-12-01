@@ -1,0 +1,35 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - '**/*.nupkg'
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  azureArtifactsFeed: 'D365/D365FO'
+
+stages:
+- stage: PublishNuGets
+  displayName: 'Publish NuGet packages to Azure Artifacts'
+  jobs:
+  - job: PushNuGets
+    displayName: 'Push .nupkg files from repo'
+    steps:
+    - checkout: self
+      clean: true
+
+    - task: NuGetAuthenticate@1
+      displayName: 'Authenticate to Azure Artifacts'
+
+    - task: NuGetCommand@2
+      displayName: 'Push NuGet packages to feed'
+      inputs:
+        command: 'push'
+        publishVstsFeed: '$(azureArtifactsFeed)'
+        packagesToPush: '$(Build.SourcesDirectory)/**/*.nupkg'
+        allowPackageConflicts: true
+        verbosity: 'Detailed'
